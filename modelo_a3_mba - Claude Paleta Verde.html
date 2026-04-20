@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modelo A3 — Gestão de Projetos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  /* ══════════════════════════════════════
+     THEME VARIABLES
+  ══════════════════════════════════════ */
+  :root, [data-theme="light"] {
+    --page-bg:       #eef5ef;
+    --toolbar-bg:    #111D13;
+    --toolbar-text:  #A1CCA5;
+    --toolbar-muted: #709775;
+    --board-bg:      #f5fbf5;
+    --board-border:  #709775;
+    --row-border:    #8FB996;
+    --cell-border:   #b8d8bb;
+    --text:          #111D13;
+    --text-muted:    #415D43;
+    --btn-ghost-bg:  transparent;
+    --btn-ghost-cl:  #A1CCA5;
+    --btn-ghost-br:  #415D43;
+    --btn-ghost-hbg: #1e3320;
+    --btn-ghost-hcl: #c8e8cc;
+    --btn-ghost-hbr: #709775;
+    --toast-bg:      #111D13;
+    --toast-cl:      #A1CCA5;
+    --modal-bg:      #f5fbf5;
+    --modal-input-bg:#eef5ef;
+    --modal-border:  #8FB996;
+    --toggle-bg:     #415D43;
+    --toggle-knob:   #A1CCA5;
+    --empty-cell:    #f0f8f0;
+  }
+
+  /* cells without f-xxx class fall back cleanly */
+  [data-theme="dark"] .cell:not([class*="f-"]) { background: var(--board-bg); }
+  [data-theme="light"] .cell:not([class*="f-"]) { background: var(--board-bg); }
+
+  [data-theme="dark"] {
+    --page-bg:       #0a110b;
+    --toolbar-bg:    #0a110b;
+    --toolbar-text:  #A1CCA5;
+    --toolbar-muted: #709775;
+    --board-bg:      #111D13;
+    --board-border:  #415D43;
+    --row-border:    #243026;
+    --cell-border:   #1a2a1c;
+    --text:          #A1CCA5;
+    --text-muted:    #709775;
+    --btn-ghost-bg:  transparent;
+    --btn-ghost-cl:  #709775;
+    --btn-ghost-br:  #415D43;
+    --btn-ghost-hbg: #1a2a1c;
+    --btn-ghost-hcl: #A1CCA5;
+    --btn-ghost-hbr: #709775;
+    --toast-bg:      #A1CCA5;
+    --toast-cl:      #111D13;
+    --modal-bg:      #162018;
+    --modal-input-bg:#0e1810;
+    --modal-border:  #415D43;
+    --toggle-bg:     #A1CCA5;
+    --toggle-knob:   #111D13;
+    --empty-cell:    #0e1810;
+  }
+
+  /* ══════════════════════════════════════
+     PER-FIELD COLORS — LIGHT
+  ══════════════════════════════════════ */
+  /* LIGHT MODE — Green Minimalist per-field palette */
+  /* Each field: label bg (--lc), label text (--lt), input bg (--ic) */
+  /* All tones from sage #A1CCA5 → forest #111D13 */
+  [data-theme="light"] .f-projeto      { --lc:#ddeedd; --lt:#111D13; --ic:#f0f7f0; }
+  [data-theme="light"] .f-gp           { --lc:#c8e0ca; --lt:#111D13; --ic:#eaf5eb; }
+  [data-theme="light"] .f-aprovacoes   { --lc:#b8d8bc; --lt:#111D13; --ic:#e4f2e5; }
+  [data-theme="light"] .f-sit-atual    { --lc:#A1CCA5; --lt:#111D13; --ic:#d8eeda; }
+  [data-theme="light"] .f-metas        { --lc:#8FB996; --lt:#111D13; --ic:#cce4d0; }
+  [data-theme="light"] .f-sit-futura   { --lc:#7da884; --lt:#111D13; --ic:#c0dac5; }
+  [data-theme="light"] .f-riscos       { --lc:#709775; --lt:#f0f7f0; --ic:#b4ceb8; }
+  [data-theme="light"] .f-produtos     { --lc:#5e8465; --lt:#f0f7f0; --ic:#a4c2a8; }
+  [data-theme="light"] .f-premissas    { --lc:#4e7254; --lt:#f0f7f0; --ic:#94b499; }
+  [data-theme="light"] .f-entregas     { --lc:#415D43; --lt:#f0f7f0; --ic:#84a88a; }
+  [data-theme="light"] .f-responsaveis { --lc:#395240; --lt:#f0f7f0; --ic:#789e7e; }
+  [data-theme="light"] .f-plano        { --lc:#31463a; --lt:#ddeedd; --ic:#6c9474; }
+  [data-theme="light"] .f-restricoes   { --lc:#293c32; --lt:#ddeedd; --ic:#608a68; }
+  [data-theme="light"] .f-exclusoes    { --lc:#22322a; --lt:#c8e0ca; --ic:#548060; }
+  [data-theme="light"] .f-metricas     { --lc:#1a2820; --lt:#c8e0ca; --ic:#4a7454; }
+  [data-theme="light"] .f-custo        { --lc:#152018; --lt:#b8d8bc; --ic:#406a48; }
+  [data-theme="light"] .f-acomp        { --lc:#111D13; --lt:#A1CCA5; --ic:#365e40; }
+  [data-theme="light"] .f-stakeholders { --lc:#0d1610; --lt:#8FB996; --ic:#2c5236; }
+
+  /* ══════════════════════════════════════
+     PER-FIELD COLORS — DARK (muted, rich)
+  ══════════════════════════════════════ */
+  /* DARK MODE — Deep forest tones */
+  [data-theme="dark"] .f-projeto      { --lc:#1a2e1c; --lt:#A1CCA5; --ic:#152518; }
+  [data-theme="dark"] .f-gp           { --lc:#1e3420; --lt:#A1CCA5; --ic:#18281a; }
+  [data-theme="dark"] .f-aprovacoes   { --lc:#223824; --lt:#8FB996; --ic:#1a2c1c; }
+  [data-theme="dark"] .f-sit-atual    { --lc:#263c28; --lt:#A1CCA5; --ic:#1e3020; }
+  [data-theme="dark"] .f-metas        { --lc:#2a402c; --lt:#8FB996; --ic:#223422; }
+  [data-theme="dark"] .f-sit-futura   { --lc:#2e4430; --lt:#A1CCA5; --ic:#263826; }
+  [data-theme="dark"] .f-riscos       { --lc:#324834; --lt:#8FB996; --ic:#2a3c2a; }
+  [data-theme="dark"] .f-produtos     { --lc:#364c38; --lt:#A1CCA5; --ic:#2e402e; }
+  [data-theme="dark"] .f-premissas    { --lc:#3a503c; --lt:#8FB996; --ic:#32443c; }
+  [data-theme="dark"] .f-entregas     { --lc:#3e5440; --lt:#A1CCA5; --ic:#364838; }
+  [data-theme="dark"] .f-responsaveis { --lc:#415D43; --lt:#A1CCA5; --ic:#3a4e3a; }
+  [data-theme="dark"] .f-plano        { --lc:#3a5440; --lt:#8FB996; --ic:#324838; }
+  [data-theme="dark"] .f-restricoes   { --lc:#324834; --lt:#A1CCA5; --ic:#2a3e2c; }
+  [data-theme="dark"] .f-exclusoes    { --lc:#2a4030; --lt:#8FB996; --ic:#223628; }
+  [data-theme="dark"] .f-metricas     { --lc:#243828; --lt:#A1CCA5; --ic:#1e3022; }
+  [data-theme="dark"] .f-custo        { --lc:#1e3020; --lt:#8FB996; --ic:#182818; }
+  [data-theme="dark"] .f-acomp        { --lc:#1a2a1c; --lt:#A1CCA5; --ic:#142014; }
+  [data-theme="dark"] .f-stakeholders { --lc:#141e16; --lt:#8FB996; --ic:#0e1810; }
+
+  /* ══════════════════════════════════════
+     BASE STYLES
+  ══════════════════════════════════════ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--page-bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    background: var(--toolbar-bg);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 54px; position: sticky; top: 0; z-index: 100;
+    transition: background 0.3s;
+  }
+  .toolbar-brand { font-size: 14px; font-weight: 500; color: var(--toolbar-text); letter-spacing: 0.5px; }
+  .toolbar-brand span { color: var(--toolbar-muted); font-weight: 300; margin-left: 8px; }
+  .toolbar-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 500;
+    padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-ghost {
+    background: var(--btn-ghost-bg); color: var(--btn-ghost-cl);
+    border: 1px solid var(--btn-ghost-br);
+  }
+  .btn-ghost:hover { background: var(--btn-ghost-hbg); color: var(--btn-ghost-hcl); border-color: var(--btn-ghost-hbr); }
+  .btn-clear { background: transparent; color: var(--btn-ghost-cl); border: 1px solid var(--btn-ghost-br); }
+  .btn-clear:hover { background: var(--btn-ghost-hbg); color: #e88; }
+  .btn-primary { background: var(--toolbar-text); color: var(--toolbar-bg); font-weight: 600; }
+  .btn-primary:hover { opacity: 0.88; }
+
+  /* ── TOGGLE DAY/NIGHT ── */
+  .toggle-wrap {
+    display: flex; align-items: center; gap: 7px; cursor: pointer;
+    user-select: none; margin-left: 6px;
+  }
+  .toggle-icon { font-size: 14px; line-height: 1; }
+  .toggle-track {
+    width: 36px; height: 20px; border-radius: 20px;
+    background: var(--toggle-bg);
+    position: relative; transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .toggle-knob {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--toggle-knob);
+    position: absolute; top: 3px; left: 3px;
+    transition: transform 0.25s, background 0.3s;
+  }
+  [data-theme="dark"] .toggle-knob { transform: translateX(16px); }
+
+  /* ── MAIN ── */
+  .main { padding: 24px 32px 60px; max-width: 1400px; margin: 0 auto; }
+  .page-header { text-align: center; margin-bottom: 20px; }
+  .page-header h1 { font-size: 11px; font-weight: 500; letter-spacing: 5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+  .page-header p { font-size: 11px; color: var(--text-muted); opacity: 0.7; }
+
+  /* ── A3 BOARD ── */
+  .a3 {
+    display: flex; flex-direction: row;
+    border: 1.5px solid var(--board-border);
+    background: var(--board-bg);
+    border-radius: 6px;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+    min-height: 600px; overflow: hidden;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .col-left  { width: 50%; border-right: 1.5px solid var(--board-border); display: flex; flex-direction: column; }
+  .col-right { width: 50%; display: flex; flex-direction: column; }
+
+  .section      { display: flex; flex-direction: row; border-bottom: 1px solid var(--row-border); flex-shrink: 0; }
+  .section:last-child { border-bottom: none; }
+  .section-grow { display: flex; flex-direction: row; flex: 1; border-bottom: 1px solid var(--row-border); }
+  .section-grow:last-child { border-bottom: none; }
+
+  .cell { display: flex; flex-direction: column; flex: 1; border-right: 1px solid var(--cell-border); min-width: 0; background: var(--ic, var(--board-bg)); }
+  .cell:last-child { border-right: none; }
+
+  .cell-label {
+    font-size: 9px; font-weight: 600;
+    color: var(--lt, var(--text-muted));
+    background: var(--lc, var(--board-bg));
+    padding: 5px 9px 4px; letter-spacing: 0.6px;
+    text-transform: uppercase; user-select: none;
+    flex-shrink: 0; line-height: 1.3;
+    border-bottom: 1px solid rgba(128,128,128,0.08);
+    transition: background 0.3s, color 0.3s;
+  }
+  .cell-label.italic { font-style: italic; text-transform: none; font-size: 9.5px; }
+
+  .cell-input {
+    flex: 1; width: 100%; border: none; outline: none; resize: none;
+    font-family: 'Outfit', sans-serif; font-size: 11.5px;
+    color: var(--lt, var(--text));
+    background: var(--ic, inherit);
+    padding: 6px 9px 8px; line-height: 1.6; min-height: 24px;
+    caret-color: var(--lt, var(--text));
+    transition: background 0.3s, color 0.3s;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  /* Proxy div used during PDF export — mirrors textarea appearance */
+  .cell-input-proxy {
+    flex: 1; width: 100%; border: none; outline: none;
+    font-family: 'Outfit', sans-serif; font-size: 11.5px;
+    color: var(--lt, var(--text));
+    background: var(--ic, inherit);
+    padding: 6px 9px 8px; line-height: 1.6; min-height: 24px;
+    white-space: pre-wrap; word-break: break-word;
+    box-sizing: border-box;
+  }
+  .cell-input:focus {
+    background: var(--lc);
+    box-shadow: inset 0 0 0 1.5px var(--lt);
+  }
+  .cell-input::placeholder { color: color-mix(in srgb, var(--lt, #aaa) 25%, transparent); font-style: italic; }
+
+  .h-xs { min-height: 36px; }
+  .h-sm { min-height: 82px; }
+  .h-md { min-height: 120px; }
+
+  .arrow { align-self: flex-end; padding: 4px 8px 6px; font-size: 17px; color: var(--text-muted); user-select: none; flex-shrink: 0; }
+
+  .sub-stack { display: flex; flex-direction: column; flex: 1; }
+  .sub-row { display: flex; flex: 1; border-bottom: 1px solid var(--cell-border); }
+  .sub-row:last-child { border-bottom: none; }
+
+  .empty-cell { background: var(--empty-cell); transition: background 0.3s; }
+
+  /* ── MODAL ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--modal-bg); border: 1px solid var(--board-border); border-radius: 12px; padding: 28px 32px; width: 480px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); transition: background 0.3s; }
+  .modal h2 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+  .modal textarea { width: 100%; height: 200px; font-family: 'DM Mono', monospace; font-size: 11px; border: 1px solid var(--modal-border); border-radius: 6px; padding: 10px; resize: vertical; color: var(--text); background: var(--modal-input-bg); outline: none; transition: background 0.3s, color 0.3s; }
+  .modal textarea:focus { border-color: var(--text-muted); }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .btn-cancel { background: var(--modal-input-bg); color: var(--text-muted); border: 1px solid var(--modal-border); }
+  .btn-cancel:hover { opacity: 0.8; }
+  .btn-ok { background: var(--text); color: var(--page-bg); font-weight: 600; }
+  .btn-ok:hover { opacity: 0.85; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px); background: var(--toast-bg); color: var(--toast-cl); font-size: 12px; padding: 10px 22px; border-radius: 30px; opacity: 0; transition: opacity 0.25s, transform 0.25s; z-index: 300; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--board-border); border-radius: 4px; }
+
+  /* ── MBA TOP ROW — spans full width ── */
+  .mba-row {
+    display: flex;
+    flex-direction: row;
+    border-bottom: 2px solid var(--board-border);
+    flex-shrink: 0;
+    width: 100%;
+  }
+  .mba-row .cell { flex: 1; border-right: 1px solid var(--row-border); }
+  .mba-row .cell:last-child { border-right: none; }
+
+  /* mba colors — warm academia tones */
+  [data-theme="light"] .f-grupo    { --lc:#111D13; --lt:#A1CCA5; --ic:#1e3020; }
+  [data-theme="light"] .f-materia  { --lc:#415D43; --lt:#f0f7f0; --ic:#2e4430; }
+  [data-theme="light"] .f-professor{ --lc:#709775; --lt:#f0f7f0; --ic:#4e6e52; }
+  [data-theme="dark"]  .f-grupo    { --lc:#0a110b; --lt:#A1CCA5; --ic:#080e08; }
+  [data-theme="dark"]  .f-materia  { --lc:#111D13; --lt:#8FB996; --ic:#0e1810; }
+  [data-theme="dark"]  .f-professor{ --lc:#1a2a1c; --lt:#A1CCA5; --ic:#142014; }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    padding: 18px 0 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+  }
+  .footer span { opacity: 0.75; }
+  .footer .sep { opacity: 0.3; }
+
+  @media print { .toolbar { display: none; } .main { padding: 0; } .a3 { box-shadow: none; } .footer { padding: 6px 0 2px; } }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-brand">A3 <span>MBA — Gestão de Projetos</span></div>
+  <div class="toolbar-actions">
+    <button class="btn btn-clear"   onclick="clearAll()">✕ Limpar</button>
+    <button class="btn btn-ghost"   onclick="importTXT()">↑ Importar TXT</button>
+    <button class="btn btn-ghost"   onclick="exportTXT()">↓ Exportar TXT</button>
+    <div style="position:relative; display:inline-flex;">
+      <button class="btn btn-primary" onclick="exportPDF('a3')" style="border-radius:6px 0 0 6px; border-right:1px solid rgba(0,0,0,0.15);">⬇ PDF A3</button>
+      <button class="btn btn-primary" onclick="exportPDF('a4')" style="border-radius:0 6px 6px 0;">⬇ PDF A4</button>
+    </div>
+
+    <!-- Toggle dia/noite -->
+    <div class="toggle-wrap" onclick="toggleTheme()" title="Alternar modo claro/escuro">
+      <span class="toggle-icon" id="toggle-icon">🌙</span>
+      <div class="toggle-track"><div class="toggle-knob"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <h1>Modelo A3 — MBA</h1>
+    <p>Clique em qualquer campo para preencher. Use Tab para avançar entre células.</p>
+  </div>
+
+  <div class="a3" id="a3-board" style="flex-direction: column;">
+
+    <!-- ══════════ LINHA MBA (topo) ══════════ -->
+    <div class="mba-row h-xs">
+      <div class="cell f-grupo">
+        <div class="cell-label">Grupo</div>
+        <textarea class="cell-input" id="grupo" placeholder="Nome do grupo…" rows="1"></textarea>
+      </div>
+      <div class="cell f-materia">
+        <div class="cell-label">Matéria</div>
+        <textarea class="cell-input" id="materia" placeholder="Disciplina…" rows="1"></textarea>
+      </div>
+      <div class="cell f-professor">
+        <div class="cell-label">Professor</div>
+        <textarea class="cell-input" id="professor" placeholder="Nome do professor…" rows="1"></textarea>
+      </div>
+    </div>
+
+    <!-- ══════════ COLUNAS PRINCIPAIS ══════════ -->
+    <div style="display:flex; flex:1; min-height:0;">
+
+    <!-- ══════════ COLUNA ESQUERDA ══════════ -->
+    <div class="col-left">
+
+      <div class="section h-xs">
+        <div class="cell f-projeto">
+          <div class="cell-label">Projeto</div>
+          <textarea class="cell-input" id="projeto" placeholder="Nome do projeto…" rows="1"></textarea>
+        </div>
+        <div class="cell f-gp">
+          <div class="cell-label">GP</div>
+          <textarea class="cell-input" id="gp" placeholder="Gerente do projeto…" rows="1"></textarea>
+        </div>
+      </div>
+
+      <div class="section h-sm">
+        <div class="cell f-sit-atual">
+          <div class="cell-label">Situação atual</div>
+          <textarea class="cell-input" id="situacao_atual" placeholder="Descreva a situação atual…"></textarea>
+        </div>
+        <div class="cell f-metas">
+          <div class="cell-label">Metas</div>
+          <textarea class="cell-input" id="metas" placeholder="Quais são as metas?…"></textarea>
+        </div>
+        <div class="cell f-sit-futura">
+          <div class="cell-label">Situação futura</div>
+          <textarea class="cell-input" id="situacao_futura" placeholder="Descreva a situação desejada…"></textarea>
+        </div>
+      </div>
+
+      <div class="section h-xs">
+        <div class="cell f-produtos" style="justify-content:space-between;">
+          <div class="cell-label">Produtos do Projeto</div>
+          <textarea class="cell-input" id="produtos" placeholder="Produtos…"></textarea>
+          <div class="arrow">↑</div>
+        </div>
+      </div>
+
+      <!-- Premissas / Restrições / Exclusões — cabeçalho -->
+      <div class="section h-xs">
+        <div class="cell f-premissas"><div class="cell-label">Premissas</div></div>
+        <div class="cell f-restricoes"><div class="cell-label">Restrições</div></div>
+        <div class="cell f-exclusoes"><div class="cell-label">Exclusões</div></div>
+      </div>
+
+      <!-- Premissas / Restrições / Exclusões — corpo -->
+      <div class="section-grow">
+        <div class="cell f-premissas">
+          <textarea class="cell-input" id="premissas" placeholder="Liste as premissas do projeto…"></textarea>
+        </div>
+        <div class="cell f-restricoes">
+          <textarea class="cell-input" id="restricoes" placeholder="Liste as restrições…"></textarea>
+        </div>
+        <div class="cell f-exclusoes">
+          <textarea class="cell-input" id="exclusoes" placeholder="O que está fora do escopo?…"></textarea>
+        </div>
+      </div>
+
+      <div class="section h-sm" style="border-bottom:none;">
+        <div class="cell f-stakeholders">
+          <div class="cell-label italic">Stakeholders, Interesses e Requisitos</div>
+          <textarea class="cell-input" id="stakeholders" placeholder="Liste os stakeholders e seus interesses…"></textarea>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════ COLUNA DIREITA ══════════ -->
+    <div class="col-right">
+
+      <div class="section h-xs">
+        <div class="cell f-aprovacoes">
+          <div class="cell-label">Aprovações/Data</div>
+          <textarea class="cell-input" id="aprovacoes" placeholder="Aprovações e datas…" rows="1"></textarea>
+        </div>
+      </div>
+
+      <div class="section h-sm">
+        <div class="cell f-riscos">
+          <div class="cell-label">Riscos</div>
+          <textarea class="cell-input" id="riscos" placeholder="Liste os riscos identificados…"></textarea>
+        </div>
+      </div>
+
+      <div class="section h-xs">
+        <div class="cell f-entregas"><div class="cell-label">Entregas</div></div>
+        <div class="cell f-responsaveis"><div class="cell-label">Responsáveis</div></div>
+        <div class="cell f-plano"><div class="cell-label">Plano</div></div>
+      </div>
+
+      <div class="section-grow">
+        <div class="cell f-entregas">
+          <textarea class="cell-input" id="entregas" placeholder="Descreva as entregas…"></textarea>
+        </div>
+        <div class="cell f-responsaveis">
+          <textarea class="cell-input" id="responsaveis" placeholder="Nomes e funções…"></textarea>
+        </div>
+        <div class="cell f-plano">
+          <textarea class="cell-input" id="plano" placeholder="Cronograma e ações…"></textarea>
+        </div>
+      </div>
+
+      <div class="section h-md">
+        <div class="sub-stack">
+          <div class="sub-row">
+            <div class="cell f-metricas">
+              <div class="cell-label">Métricas de Desempenho</div>
+              <textarea class="cell-input" id="metricas" placeholder="KPIs e indicadores…"></textarea>
+            </div>
+            <div class="cell f-custo">
+              <div class="cell-label">Custo</div>
+              <textarea class="cell-input" id="custo" placeholder="Orçamento…"></textarea>
+            </div>
+          </div>
+          <div class="sub-row">
+            <div class="cell f-acomp" style="border-right:none;">
+              <div class="cell-label">Acompanhamento</div>
+              <textarea class="cell-input" id="acompanhamento" placeholder="Como será feito o acompanhamento?…"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    </div><!-- end colunas principais -->
+  </div>
+  <div class="footer">
+    <span>Desenvolvido por Alessandro Sued Muniz</span>
+    <span class="sep">|</span>
+    <span>Versão: 1.0</span>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h2>Importar projeto (TXT)</h2>
+    <textarea id="import-textarea" placeholder="Cole aqui o conteúdo do arquivo TXT exportado anteriormente…"></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-ok" onclick="doImport()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="file-input" accept=".txt" style="display:none" onchange="readFile(event)">
+
+<script>
+  const FIELDS = [
+    'grupo','materia','professor',
+    'projeto','gp','aprovacoes',
+    'situacao_atual','metas','situacao_futura','riscos',
+    'produtos','premissas','entregas','responsaveis','plano',
+    'restricoes','exclusoes','metricas','custo','acompanhamento',
+    'stakeholders'
+  ];
+  const LABELS = {
+    grupo:'Grupo', materia:'Matéria', professor:'Professor',
+    projeto:'Projeto', gp:'GP', aprovacoes:'Aprovações/Data',
+    situacao_atual:'Situação atual', metas:'Metas', situacao_futura:'Situação futura',
+    riscos:'Riscos', produtos:'Produtos do Projeto', premissas:'Premissas',
+    entregas:'Entregas', responsaveis:'Responsáveis', plano:'Plano',
+    restricoes:'Restrições', exclusoes:'Exclusões', metricas:'Métricas de Desempenho',
+    custo:'Custo', acompanhamento:'Acompanhamento',
+    stakeholders:'Stakeholders, Interesses e Requisitos'
+  };
+
+  // ── THEME TOGGLE ──
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('toggle-icon').textContent = isDark ? '🌙' : '☀️';
+    localStorage.setItem('a3-theme', isDark ? 'light' : 'dark');
+  }
+
+  // restore saved theme
+  const saved = localStorage.getItem('a3-theme');
+  if (saved) {
+    document.documentElement.setAttribute('data-theme', saved);
+    document.getElementById('toggle-icon').textContent = saved === 'dark' ? '☀️' : '🌙';
+  }
+
+  // auto-resize
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+  document.querySelectorAll('.cell-input').forEach(el => {
+    el.addEventListener('input', () => autoResize(el));
+    // initialize height on load
+    if (el.value) autoResize(el);
+  });
+
+  // ── EXPORT TXT ──
+  function exportTXT() {
+    let lines = ['=== MODELO A3 — GESTÃO DE PROJETOS ===',''];
+    FIELDS.forEach(id => {
+      lines.push(`[${LABELS[id]}]`);
+      lines.push(document.getElementById(id)?.value.trim() || '');
+      lines.push('');
+    });
+    const blob = new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download='projeto_a3.txt'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('✓ Arquivo TXT exportado com sucesso');
+  }
+
+  // ── IMPORT TXT ──
+  function importTXT() { document.getElementById('file-input').click(); }
+
+  function readFile(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      document.getElementById('import-textarea').value = ev.target.result;
+      document.getElementById('import-modal').classList.add('open');
+    };
+    reader.readAsText(file,'utf-8'); e.target.value='';
+  }
+
+  function doImport() {
+    const text = document.getElementById('import-textarea').value;
+    try {
+      FIELDS.forEach(id => {
+        const label = LABELS[id].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        const m = text.match(new RegExp(`\\[${label}\\]\\n([\\s\\S]*?)(?=\\n\\[|$)`));
+        if (m && document.getElementById(id)) document.getElementById(id).value = m[1].trim();
+      });
+      closeModal(); showToast('✓ Projeto importado com sucesso');
+    } catch(e) { showToast('✗ Erro ao importar arquivo'); }
+  }
+
+  function closeModal() {
+    document.getElementById('import-modal').classList.remove('open');
+    document.getElementById('import-textarea').value='';
+  }
+  document.getElementById('import-modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+
+  // ── CLEAR ──
+  function clearAll() {
+    if (!confirm('Deseja limpar todos os campos?')) return;
+    FIELDS.forEach(id => { const el=document.getElementById(id); if(el){el.value='';el.style.height='auto';} });
+    showToast('Campos limpos');
+  }
+
+  // ── EXPORT PDF ──
+  function exportPDF(format) {
+    showToast('Gerando PDF…');
+    const board = document.getElementById('a3-board');
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    // Step 1: Replace every textarea with a div proxy showing full content
+    const textareas = Array.from(board.querySelectorAll('.cell-input'));
+    const savedData = textareas.map(ta => ({
+      el: ta,
+      placeholder: ta.getAttribute('placeholder'),
+      value: ta.value,
+      parent: ta.parentNode,
+      next: ta.nextSibling
+    }));
+
+    savedData.forEach(({ el, value, parent, next }) => {
+      const proxy = document.createElement('div');
+      proxy.className = 'cell-input cell-input-proxy';
+      // Copy computed inline color vars from parent cell
+      const parentStyle = window.getComputedStyle(el);
+      proxy.style.cssText = el.style.cssText;
+      proxy.textContent = value || '';
+      parent.insertBefore(proxy, next);
+      el.style.display = 'none';
+    });
+
+    // Step 2: Capture full scrollHeight of board
+    const fullHeight = board.scrollHeight;
+    const fullWidth  = board.scrollWidth;
+
+    html2canvas(board, {
+      scale: 3,
+      useCORS: true,
+      backgroundColor: isDark ? '#221410' : '#fdf8f2',
+      width:  fullWidth,
+      height: fullHeight,
+      windowWidth:  fullWidth,
+      windowHeight: fullHeight,
+      scrollX: 0,
+      scrollY: 0,
+      logging: false
+    }).then(canvas => {
+
+      // Step 3: Remove proxies, restore textareas
+      savedData.forEach(({ el, placeholder }) => {
+        el.style.display = '';
+        el.setAttribute('placeholder', placeholder || '');
+        const proxy = el.parentNode.querySelector('.cell-input-proxy');
+        if (proxy) proxy.remove();
+      });
+
+      // Step 4: Build PDF with header, content and footer
+      const { jsPDF } = window.jspdf;
+      const imgData = canvas.toDataURL('image/jpeg', 0.98);
+
+      const isA4    = (format === 'a4');
+      const pdfW    = isA4 ? 297 : 420;   // landscape: A4=297×210, A3=420×297
+      const pdfH    = isA4 ? 210 : 297;
+      const fmt     = isA4 ? 'a4' : 'a3';
+      const margin  = 6;                   // mm side margin
+      const hdrH    = 8;                   // mm header height
+      const ftrH    = 8;                   // mm footer height
+      const contentY = margin + hdrH + 2;
+      const contentH = pdfH - contentY - ftrH - margin;
+      const contentW = pdfW - margin * 2;
+
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: fmt });
+
+      // ── HEADER ──
+      pdf.setFillColor(17, 29, 19);        // forest dark #111D13
+      pdf.rect(margin, margin, contentW, hdrH, 'F');
+      pdf.setFontSize(isA4 ? 9 : 11);
+      pdf.setTextColor(161, 204, 165);     // sage text #A1CCA5
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Modelo A3', pdfW / 2, margin + hdrH / 2 + 1.5, { align: 'center' });
+
+      // ── CONTENT (board screenshot) ──
+      pdf.addImage(imgData, 'JPEG', margin, contentY, contentW, contentH);
+
+      // ── FOOTER ──
+      const ftrY = pdfH - margin - ftrH;
+      pdf.setFillColor(17, 29, 19);
+      pdf.rect(margin, ftrY, contentW, ftrH, 'F');
+      pdf.setFontSize(isA4 ? 7 : 8);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor(143, 185, 150);     // medium sage #8FB996
+      pdf.text('Desenvolvido por Alessandro Sued Muniz', margin + 4, ftrY + ftrH / 2 + 1.5);
+      pdf.text('Versão: 1.0', pdfW - margin - 4, ftrY + ftrH / 2 + 1.5, { align: 'right' });
+
+      pdf.save('projeto_a3_' + fmt + '.pdf');
+      showToast('✓ PDF ' + fmt.toUpperCase() + ' exportado com sucesso');
+    });
+  }
+
+  // ── TOAST ──
+  function showToast(msg) {
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2800);
+  }
+</script>
+</body>
+</html>
